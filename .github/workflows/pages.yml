@@ -36,6 +36,15 @@ jobs:
           done
           docker rm "$cid"
           cp wasm/pages-index.html ../site/index.html
+
+          # GitHub Pages cannot send COOP/COEP, and this build needs
+          # SharedArrayBuffer for pthreads. The service worker adds those
+          # headers and reloads once into a cross-origin isolated context.
+          cp wasm/coi-serviceworker.js ../site/
+          sed -i 's#<head>#<head>\n    <script src="coi-serviceworker.js"></script>#' \
+            ../site/uqm-debug.html
+          grep -c coi-serviceworker ../site/uqm-debug.html
+
           ls -lh ../site
 
       - uses: actions/upload-pages-artifact@v3
