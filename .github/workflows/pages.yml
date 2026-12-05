@@ -1,0 +1,52 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with Emscripten (Docker)
+        run: |
+          cd sc2
+          docker build --tag=uqm-wasm -f wasm/Dockerfile .
+
+      - name: Collect compiler output
+        run: |
+          mkdir -p site
+          cd sc2
+          cid=$(docker create uqm-wasm)
+          for f in uqm-debug.html uqm-debug.js uqm-debug.wasm uqm-debug.data; do
+            docker cp "$cid:/src/$f" ../site/
+          done
+          docker rm "$cid"
+          cp wasm/pages-index.html ../site/index.html
+          ls -lh ../site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
