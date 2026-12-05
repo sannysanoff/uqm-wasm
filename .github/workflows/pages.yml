@@ -23,7 +23,8 @@ jobs:
       - name: Build with Emscripten (Docker)
         run: |
           cd sc2
-          docker build --tag=uqm-wasm -f wasm/Dockerfile .
+          chmod +x wasm/build-image.sh
+          wasm/build-image.sh
 
       - name: Collect compiler output
         run: |

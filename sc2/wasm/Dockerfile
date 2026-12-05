@@ -4,11 +4,11 @@
 
 # Pin emsdk 3.1.x: Emscripten 4.x+ rejects this source because Clang 20 makes
 # -Wincompatible-pointer-types a hard error (audio_Object vs ALuint).
-# The plain tag is amd64-only, so allow an arch suffix for arm64 hosts:
-# docker build --build-arg EMSDK_SUFFIX= -f wasm/Dockerfile .
+# emsdk publishes single-arch tags, so the arch suffix is a build arg:
+# wasm/build-image.sh picks it automatically for the host architecture.
 ARG EMSDK_VERSION=3.1.74
-ARG EMSDK_SUFFIX=-arm64
-FROM emscripten/emsdk:${EMSDK_VERSION}${EMSDK_SUFFIX}
+ARG EMSDK_ARCH=
+FROM emscripten/emsdk:${EMSDK_VERSION}${EMSDK_ARCH}
 RUN apt-get update && \
     apt-get install -y python-is-python3 nginx && \
     rm -rf /var/lib/apt/lists/*
