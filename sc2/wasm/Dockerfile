@@ -2,7 +2,13 @@
 # docker build --tag=uqm-wasm -f wasm/Dockerfile .
 # docker run -it --rm -p9999:9999 uqm-wasm
 
-FROM emscripten/emsdk
+# Pin emsdk 3.1.x: Emscripten 4.x+ rejects this source because Clang 20 makes
+# -Wincompatible-pointer-types a hard error (audio_Object vs ALuint).
+# The plain tag is amd64-only, so allow an arch suffix for arm64 hosts:
+# docker build --build-arg EMSDK_SUFFIX= -f wasm/Dockerfile .
+ARG EMSDK_VERSION=3.1.74
+ARG EMSDK_SUFFIX=-arm64
+FROM emscripten/emsdk:${EMSDK_VERSION}${EMSDK_SUFFIX}
 RUN apt-get update && \
     apt-get install -y python-is-python3 nginx && \
     rm -rf /var/lib/apt/lists/*

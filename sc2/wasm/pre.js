@@ -1,6 +1,29 @@
 Module.preRun ||= [];
 
 Module.preRun.push(function () {
+    // The stock shell's "Fullscreen" button calls Browser.requestFullscreen(),
+    // which resizes the canvas from canvas.widthNative/heightNative. Nothing in
+    // this build sets those, so they are undefined and the drawing buffer ends
+    // up 0x0: black screen on entering fullscreen (audio keeps playing), and it
+    // stays 0x0 after leaving it. Re-seed them from the live buffer each time we
+    // request fullscreen while windowed.
+    //
+    // UQM renders at a fixed logical size, so the drawing buffer must not follow
+    // the display: growing it leaves the picture off-centre. Always keep it
+    // native and let CSS letterbox the upscale, whatever the "Resize canvas"
+    // checkbox says.
+    const requestFullscreen = Module.requestFullscreen;
+    if (typeof requestFullscreen === 'function') {
+        Module.requestFullscreen = function (lockPointer) {
+            const canvas = Module.canvas;
+            if (canvas && canvas.width > 0 && !document.fullscreenElement) {
+                canvas.widthNative = canvas.width;
+                canvas.heightNative = canvas.height;
+            }
+            return requestFullscreen.call(Module, lockPointer, false);
+        };
+    }
+
     let persistRequested = false;
 
     function requestPersistentStorage() {
